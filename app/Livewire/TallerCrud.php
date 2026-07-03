@@ -5,16 +5,18 @@ namespace App\Livewire;
 use Livewire\Component;
 use Livewire\WithPagination;
 use App\Models\Taller;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 class TallerCrud extends Component
 {
     use WithPagination;
-    
+
     protected $layout = 'layouts.dashboard';
 
     // Campos del formulario (usando los campos que YA existen en la BD)
     public $tallerId;
+    public $profesorId = '';
     public $nombre = '';
     public $descripcion = '';
     public $categoria = '';
@@ -47,9 +49,7 @@ class TallerCrud extends Component
 
     public function mount()
     {
-        if (Auth::user()->role !== 'admin') {
-            abort(403, 'Acceso denegado. Solo administradores pueden gestionar talleres.');
-        }
+        $this->authorize('viewAny', Taller::class);
     }
 
     public function create()
@@ -64,6 +64,7 @@ class TallerCrud extends Component
         $taller = Taller::findOrFail($id);
 
         $this->tallerId = $taller->id;
+        $this->profesorId = $taller->profesor_id ?? '';
         $this->nombre = $taller->nombre;
         $this->descripcion = $taller->descripcion;
         $this->categoria = $taller->categoria;
@@ -86,13 +87,20 @@ class TallerCrud extends Component
         try {
             if ($this->editMode) {
                 $taller = Taller::findOrFail($this->tallerId);
+                $this->authorize('update', $taller);
                 $mensaje = 'Taller actualizado exitosamente';
             } else {
+                $this->authorize('create', Taller::class);
                 $taller = new Taller();
                 $mensaje = 'Taller creado exitosamente';
             }
 
+            // Un profesor solo puede asignarse a sí mismo (no a otro profesor);
+            // solo el admin puede elegir libremente quién dicta el taller.
+            $profesorId = Auth::user()->esProfesor() ? Auth::id() : ($this->profesorId ?: null);
+
             $taller->fill([
+                'profesor_id' => $profesorId,
                 'nombre' => $this->nombre,
                 'descripcion' => $this->descripcion,
                 'categoria' => $this->categoria,
@@ -123,7 +131,8 @@ class TallerCrud extends Component
     public function delete()
     {
         $taller = Taller::findOrFail($this->tallerToDelete);
-        
+        $this->authorize('delete', $taller);
+
         if ($taller->inscripciones()->count() > 0) {
             session()->flash('error', 'No se puede eliminar el taller porque tiene inscripciones confirmadas.');
             $this->showDeleteModal = false;
@@ -150,23 +159,29 @@ class TallerCrud extends Component
 
     public function resetForm()
     {
-        $this->reset(['tallerId', 'nombre', 'descripcion', 'categoria', 'fecha_inicio', 'fecha_fin', 'horario', 'ubicacion', 'cupo_maximo']);
+        $this->reset(['tallerId', 'profesorId', 'nombre', 'descripcion', 'categoria', 'fecha_inicio', 'fecha_fin', 'horario', 'ubicacion', 'cupo_maximo']);
         $this->activo = true;
         $this->resetValidation();
     }
 
     public function render()
     {
-        $query = Taller::withCount('inscripciones');
-        
+        $query = Taller::withCount('inscripciones')->with('profesor');
+
+        // Un profesor solo ve (y gestiona) sus propios talleres; el admin los ve todos.
+        if (Auth::user()->esProfesor()) {
+            $query->where('profesor_id', Auth::id());
+        }
+
         if ($this->search) {
             $query->where('nombre', 'like', '%' . $this->search . '%');
         }
-        
+
         $talleres = $query->paginate(10);
-        
+
         return view('livewire.taller-crud', [
-            'talleres' => $talleres
+            'talleres' => $talleres,
+            'profesores' => User::where('role', 'profesor')->orderBy('name')->get(),
         ]);
     }
 }

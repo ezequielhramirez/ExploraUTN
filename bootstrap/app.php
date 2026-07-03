@@ -13,7 +13,14 @@ return Application::configure(basePath: dirname(__DIR__))
     )
 
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\AdminMiddleware::class,
+        ]);
+
+        // Permite que las vistas Blade del propio dominio (api-tester, futuras
+        // llamadas fetch autenticadas) usen auth:sanctum vía cookie de sesión,
+        // sin necesidad de un token Bearer.
+        $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

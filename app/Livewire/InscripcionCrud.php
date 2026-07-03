@@ -34,6 +34,7 @@ class InscripcionCrud extends Component
 
     public function mount()
     {
+        $this->authorize('viewAny', Inscripcion::class);
         $this->talleres = Taller::where('activo', true)->get();
         $this->estudiantes = User::where('role', 'estudiante')->get();
     }
@@ -108,8 +109,7 @@ class InscripcionCrud extends Component
     {
         $inscripcion = Inscripcion::findOrFail($id);
 
-        // Solo permite editar si es admin o es su propia inscripción
-        if (Auth::user()->role !== 'admin' && $inscripcion->user_id !== Auth::id()) {
+        if (! Auth::user()->can('update', $inscripcion)) {
             session()->flash('error', 'No tienes permiso para editar esta inscripción');
             return;
         }
@@ -125,9 +125,8 @@ class InscripcionCrud extends Component
     public function eliminar($id)
     {
         $inscripcion = Inscripcion::findOrFail($id);
-        
-        // Solo permite eliminar si es admin o es su propia inscripción
-        if (Auth::user()->role !== 'admin' && $inscripcion->user_id !== Auth::id()) {
+
+        if (! Auth::user()->can('delete', $inscripcion)) {
             session()->flash('error', 'No tienes permiso para eliminar esta inscripción');
             return;
         }
@@ -139,9 +138,8 @@ class InscripcionCrud extends Component
     public function darseDeBaja($id)
     {
         $inscripcion = Inscripcion::findOrFail($id);
-        
-        // Solo el estudiante puede darse de baja de sus propias inscripciones
-        if ($inscripcion->user_id !== Auth::id()) {
+
+        if (! Auth::user()->can('update', $inscripcion)) {
             session()->flash('error', 'No puedes darte de baja de esta inscripción');
             return;
         }
@@ -190,8 +188,12 @@ class InscripcionCrud extends Component
         // Construir la consulta base
         $query = Inscripcion::with('user', 'taller');
 
-        // Filtrar por usuario si es estudiante
-        if (Auth::user()->role !== 'admin') {
+        // Filtrar según el rol del usuario
+        if (Auth::user()->esProfesor()) {
+            $query->whereHas('taller', function ($q) {
+                $q->where('profesor_id', Auth::id());
+            });
+        } elseif (Auth::user()->esEstudiante()) {
             $query->where('user_id', Auth::id());
         }
 

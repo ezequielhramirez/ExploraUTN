@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new #[Layout('layouts.auth')] class extends Component {
+new #[Layout('components.layouts.auth')] class extends Component {
     public string $email = '';
 
     /**
@@ -18,59 +18,38 @@ new #[Layout('layouts.auth')] class extends Component {
 
         Password::sendResetLink($this->only('email'));
 
-        session()->flash('status', __('A reset link will be sent if the account exists.'));
+        session()->flash('status', __('Te enviamos un enlace de recuperación si la cuenta existe.'));
     }
 }; ?>
 
-<div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full space-y-8">
+<div class="flex flex-col w-full">
+    <x-auth-header :title="__('Recuperá tu contraseña')" :description="__('Ingresá tu correo y te enviaremos un enlace para restablecerla')" />
+
+    <!-- Session Status -->
+    <x-auth-session-status class="mb-4" :status="session('status')" />
+
+    <form wire:submit="sendPasswordResetLink" class="flex flex-col gap-5">
         <div>
-            <div class="mx-auto h-12 w-12 text-blue-600">
-                <svg class="w-full h-full" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 2L2 7v10c0 5.55 3.84 10 9 11 5.16-1 9-5.45 9-11V7l-10-5z"/>
-                </svg>
-            </div>
-            <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                ExploraUTN
-            </h2>
-            <p class="mt-2 text-center text-sm text-gray-600">
-                Recupera tu contraseña
-            </p>
+            <label for="email" class="field-label">{{ __('Correo electrónico') }}</label>
+            <input wire:model="email" id="email" type="email" required autofocus autocomplete="email" placeholder="correo@utn.edu.ar" class="input-field">
+            @error('email') <div class="field-error">{{ $message }}</div> @enderror
         </div>
 
-        <!-- Session Status -->
-        @if (session('status'))
-            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative">
-                {{ session('status') }}
-            </div>
-        @endif
+        <div class="mt-2">
+            <button type="submit" class="btn-primary w-full relative">
+                <span wire:loading.remove wire:target="sendPasswordResetLink">{{ __('Enviar enlace de recuperación') }}</span>
+                <span wire:loading wire:target="sendPasswordResetLink" class="flex items-center justify-center gap-2">
+                    <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    {{ __('Enviando...') }}
+                </span>
+            </button>
+        </div>
+    </form>
 
-        <form class="mt-8 space-y-6" wire:submit="sendPasswordResetLink">
-            <div>
-                <label for="email" class="block text-sm font-medium text-gray-700">
-                    Correo electrónico
-                </label>
-                <input wire:model="email" id="email" name="email" type="email" autocomplete="email" required 
-                       class="mt-1 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                       placeholder="correo@utn.edu.ar">
-                @error('email') 
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <button type="submit" 
-                        class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                    Enviar enlace de recuperación
-                </button>
-            </div>
-
-            <div class="text-center">
-                <span class="text-sm text-gray-600">¿Recordaste tu contraseña?</span>
-                <a href="{{ route('login') }}" class="font-medium text-blue-600 hover:text-blue-500 ml-1">
-                    Volver al login
-                </a>
-            </div>
-        </form>
+    <div class="mt-8 pt-6 border-t border-gray-100 text-center text-sm font-medium text-gray-500">
+        {{ __('¿Recordaste tu contraseña?') }}
+        <a href="{{ route('login') }}" wire:navigate class="font-bold text-utn-blue hover:text-utn-blue-vivid transition-colors ml-1">
+            {{ __('Volver al login') }}
+        </a>
     </div>
 </div>

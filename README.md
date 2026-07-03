@@ -1,253 +1,155 @@
-# 🎓 ExploraUTN - Sistema de Gestión de Talleres Extracurriculares
+# ExploraUTN — Sistema de Gestión de Talleres Extracurriculares
 
 ![Laravel](https://img.shields.io/badge/Laravel-12.0-red.svg)
 ![PHP](https://img.shields.io/badge/PHP-8.2+-blue.svg)
 ![Livewire](https://img.shields.io/badge/Livewire-v3-green.svg)
-![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8.svg)
 
-## 📋 Descripción
+Plataforma web para la gestión integral de talleres extracurriculares gratuitos de la **UTN Facultad Regional Formosa**. Permite a estudiantes inscribirse a talleres, a profesores gestionar sus clases y registrar asistencia, y a administradores controlar todo el sistema.
 
-**ExploraUTN** es un sistema web moderno desarrollado en Laravel 12 para la gestión integral de talleres extracurriculares universitarios. Proporciona una interfaceAiAmigable para administrar talleres, inscripciones y asistencias de estudiantes.
+## Tecnologías
 
-### ✨ Características Principales
-
-- 🔧 **Gestión completa de talleres** (CRUD con validaciones)
-- 👥 **Sistema de inscripciones** con control de cupos automático
-- 📊 **Registro y seguimiento de asistencias** en tiempo real
-- 🔐 **Autenticación de usuarios** con roles diferenciados
-- 📱 **Interfaz responsive** con componentes Livewire
-- 📄 **Generación de reportes** en PDF con DomPDF
-- 🚀 **API RESTful** para integración externa
-
-## 🛠️ Tecnologías Utilizadas
-
-- **Framework**: Laravel 12.0
-- **Frontend**: Livewire + Volt + Flux UI
-- **Base de Datos**: SQLite (configurable para MySQL/PostgreSQL)
-- **Autenticación**: Laravel Breeze
-- **PDF**: DomPDF
+- **Backend**: Laravel 12 + PHP 8.2
+- **Frontend**: Livewire 3 + Volt + Flux UI + Tailwind CSS v4
+- **Base de datos**: MySQL
+- **PDF**: DomPDF (comprobantes de inscripción)
+- **API**: RESTful con Laravel Sanctum
 - **Testing**: Pest PHP
-- **Styling**: Tailwind CSS
 
-## 📊 Esquema de Base de Datos
+## Roles del sistema
 
-### Tablas Principales
+| Rol | Permisos |
+| --- | -------- |
+| **Admin** | Gestión completa de talleres, inscripciones, asistencias y usuarios |
+| **Profesor** | Gestiona sus propios talleres y registra asistencia |
+| **Estudiante** | Explora talleres, se inscribe y descarga comprobantes PDF |
 
-- **users**: Gestión de usuarios del sistema
-- **talleres**: Información de talleres disponibles
-- **inscripcions**: Registros de inscripciones de estudiantes
-- **asistencias**: Control de asistencias por taller
+## Instalación local
 
-### Relaciones
+### Requisitos previos
 
-```text
-users (1) -----> (N) inscripcions
-talleres (1) -----> (N) inscripcions
-inscripcions (1) -----> (N) asistencias
-```
-
-## 🚀 Instalación y Configuración
-
-### Prerrequisitos
-
-- PHP >= 8.2
+- PHP >= 8.2 con extensiones: `pdo_mysql`, `mbstring`, `xml`, `curl`, `zip`, `gd`, `bcmath`
 - Composer
-- Node.js y npm
-- Servidor web (Apache/Nginx) o usar el servidor integrado de Laravel
+- Node.js >= 20 y npm
+- MySQL 8.0+
 
-### Pasos de Instalación
-
-1. **Clonar el repositorio**
-
-   ```bash
-   git clone https://github.com/tu-usuario/exploratn.git
-   cd exploratn
-   ```
-
-2. **Instalar dependencias de PHP**
-
-   ```bash
-   composer install
-   ```
-
-3. **Instalar dependencias de Node.js**
-
-   ```bash
-   npm install
-   ```
-
-4. **Configurar archivo de entorno**
-
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
-
-5. **Configurar base de datos en `.env`**
-
-   ```env
-   DB_CONNECTION=sqlite
-   DB_DATABASE=database/database.sqlite
-   ```
-
-6. **Ejecutar migraciones**
-
-   ```bash
-   php artisan migrate
-   ```
-
-7. **Compilar assets**
-
-   ```bash
-   npm run build
-   ```
-
-8. **Iniciar servidor de desarrollo**
-
-   ```bash
-   php artisan serve
-   ```
-
-La aplicación estará disponible en `http://localhost:8000`
-
-## 📱 Uso del Sistema
-
-### Para Administradores
-
-1. **Gestión de Talleres**
-   - Crear, editar y eliminar talleres
-   - Configurar cupos y horarios
-   - Visualizar estadísticas de inscripción
-
-2. **Control de Inscripciones**
-   - Revisar solicitudes de inscripción
-   - Gestionar listas de espera
-   - Generar reportes de participación
-
-3. **Registro de Asistencias**
-   - Marcar asistencias por taller
-   - Visualizar histórico de asistencias
-   - Exportar reportes en PDF
-
-### Para Estudiantes
-
-1. **Explorar Talleres**
-   - Visualizar talleres disponibles
-   - Ver detalles y cupos disponibles
-
-2. **Inscripciones**
-   - Inscribirse en talleres de interés
-   - Ver estado de inscripciones
-
-## 🔧 Comandos Útiles
+### Pasos
 
 ```bash
-# Limpiar caché
-php artisan cache:clear
-php artisan config:clear
-php artisan view:clear
+# 1. Clonar el repositorio
+git clone https://github.com/ezequielhramirez/ExploraUTN.git
+cd ExploraUTN
 
-# Ejecutar tests
-php artisan test
+# 2. Instalar dependencias
+composer install
+npm install
 
-# Generar datos de prueba
-php artisan db:seed
-
-# Crear un nuevo componente Livewire
-php artisan make:livewire NombreComponente
-
-# Linter de código
-./vendor/bin/pint
+# 3. Configurar entorno
+cp .env.example .env
+php artisan key:generate
 ```
 
-## 📚 API Endpoints
-
-### Talleres
-
-- `GET /api/talleres` - Listar todos los talleres
-- `GET /api/talleres/{id}` - Obtener un taller específico
-- `POST /api/talleres` - Crear nuevo taller
-- `PUT /api/talleres/{id}` - Actualizar taller
-- `DELETE /api/talleres/{id}` - Eliminar taller
-
-### Inscripciones
-
-- `GET /api/inscripciones` - Listar inscripciones
-- `POST /api/inscripciones` - Crear nueva inscripción
-- `DELETE /api/inscripciones/{id}` - Cancelar inscripción
-
-### Asistencias
-
-- `GET /api/asistencias` - Listar asistencias
-- `POST /api/asistencias` - Registrar asistencia
-
-*Para documentación completa de la API, consultar el archivo `API_DOCUMENTATION.md`*
-
-## 🧪 Testing
-
-El proyecto incluye pruebas automatizadas con Pest PHP:
+```env
+# 4. Configurar base de datos en .env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=exploraUTN
+DB_USERNAME=root
+DB_PASSWORD=tu_password
+```
 
 ```bash
-# Ejecutar todas las pruebas
-php artisan test
+# 5. Migrar y poblar la base de datos
+php artisan migrate --seed
 
-# Ejecutar pruebas con cobertura
-php artisan test --coverage
+# 6. Enlace de almacenamiento
+php artisan storage:link
 
-# Ejecutar pruebas específicas
-php artisan test --filter NombreDeLaPrueba
+# 7. Compilar assets
+npm run build
+
+# 8. Iniciar servidor
+php artisan serve
 ```
 
-## 📁 Estructura del Proyecto
+La aplicación estará en `http://localhost:8000`
+
+### Usuarios de prueba
+
+| Rol | Email | Contraseña |
+| --- | ----- | ---------- |
+| Admin | admin@utn.edu.ar | admin123 |
+| Profesor | marcos.benitez@frfo.utn.edu.ar | profesor123 |
+| Estudiante | betiana.ramirez@estudiante.utn.edu.ar | estudiante123 |
+
+## Estructura del proyecto
 
 ```text
 ExploraUTN/
 ├── app/
-│   ├── Http/Controllers/     # Controladores API
-│   ├── Livewire/            # Componentes Livewire
-│   └── Models/              # Modelos Eloquent
+│   ├── Http/Controllers/     # Controladores API REST
+│   ├── Livewire/             # Componentes reactivos (TallerCrud, InscripcionCrud, AsistenciaCrud)
+│   ├── Models/               # User, Taller, Inscripcion, Asistencia
+│   ├── Policies/             # Autorización por rol
+│   └── Services/             # Lógica de negocio
 ├── database/
-│   ├── migrations/          # Migraciones de BD
-│   └── seeders/            # Datos de prueba
+│   ├── migrations/           # Esquema de base de datos
+│   └── seeders/              # Datos de prueba
 ├── resources/
-│   ├── views/              # Vistas Blade
-│   └── css/                # Estilos
+│   ├── css/app.css           # Design system (tokens, componentes)
+│   └── views/                # Vistas Blade + componentes reutilizables
 ├── routes/
-│   ├── web.php             # Rutas web
-│   └── api.php             # Rutas API
-└── tests/                  # Pruebas automatizadas
+│   ├── web.php               # Rutas web
+│   └── api.php               # Endpoints REST
+└── nixpacks.toml             # Configuración de deploy en Railway
 ```
 
-## 🤝 Contribución
+## Base de datos
 
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
+```text
+users (1) ──→ (N) inscripciones
+talleres (1) ──→ (N) inscripciones
+users (1) ──→ (N) asistencias
+talleres (1) ──→ (N) asistencias
+talleres (N) ──→ (1) users [profesor_id]
+```
 
-## 📄 Licencia
+## API REST
 
-Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
+```text
+GET    /api/talleres              Listar talleres
+GET    /api/talleres/{id}         Detalle de un taller
+POST   /api/talleres              Crear taller (admin)
+PUT    /api/talleres/{id}         Actualizar taller (admin/profesor)
+DELETE /api/talleres/{id}         Eliminar taller (admin)
 
-## 👥 Autores
+GET    /api/inscripciones         Listar inscripciones
+POST   /api/inscripciones         Crear inscripción
+DELETE /api/inscripciones/{id}    Cancelar inscripción
+```
 
-- **[Tu Nombre]** - *Desarrollo inicial* - [TuGitHub](https://github.com/tu-usuario)
-- **[Compañero 1]** - *Colaborador* - [GitHub](https://github.com/usuario1)
-- **[Compañero 2]** - *Colaborador* - [GitHub](https://github.com/usuario2)
+Autenticación via token Bearer (Laravel Sanctum). Ver `API_DOCUMENTATION.md` para ejemplos completos.
 
-## 🎓 Contexto Académico
+## Testing
 
-Este proyecto fue desarrollado como parte del curso de **Programación III** en la Universidad Tecnológica Nacional (UTN), demostrando la implementación de conceptos avanzados de desarrollo web con Laravel y arquitectura MVC.
+```bash
+php artisan test
+php artisan test --coverage
+```
 
-## 📞 Soporte
+## Deploy en Railway
 
-Si tienes alguna pregunta o necesitas ayuda, puedes:
+El proyecto incluye `nixpacks.toml` preconfigurado. Conectar el repositorio a Railway, agregar un servicio MySQL y configurar las variables de entorno del `.env.example`.
 
-- Abrir un [issue](https://github.com/tu-usuario/exploratn/issues)
-- Contactar a los desarrolladores
-- Revisar la documentación del proyecto
+## Autores
+
+**Betiana Ramírez Hermosa** — Desarrolladora Full Stack · Técnica Universitaria en Programación (UTN)
+[LinkedIn](https://www.linkedin.com/in/betiana-ramirez/) · [GitHub](https://github.com/BetianaRamirez)
+
+**Ezequiel Ramírez Hermosa** — Desarrollador Full Stack · Analista en TIC · Técnico Universitario en Programación (UTN)
+[LinkedIn](https://www.linkedin.com/in/ezequielhramirez/) · [GitHub](https://github.com/ezequielhramirez)
 
 ---
 
-⭐ **¡No olvides darle una estrella al proyecto si te resulta útil!**
+UTN Facultad Regional Formosa — Talleres extracurriculares gratuitos

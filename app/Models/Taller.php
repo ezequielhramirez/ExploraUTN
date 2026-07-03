@@ -9,6 +9,7 @@ class Taller extends Model
     protected $table = 'talleres';
     
     protected $fillable = [
+        'profesor_id',
         'nombre',
         'descripcion',
         'categoria',
@@ -30,6 +31,12 @@ class Taller extends Model
     public function inscripciones()
     {
         return $this->hasMany(Inscripcion::class);
+    }
+
+    // Relación con el profesor a cargo del taller
+    public function profesor()
+    {
+        return $this->belongsTo(User::class, 'profesor_id');
     }
 
     // Relación muchos a muchos con usuarios a través de inscripciones

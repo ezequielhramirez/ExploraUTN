@@ -3,14 +3,22 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\TallerDetailResource;
+use App\Http\Resources\TallerResource;
 use App\Models\Taller;
 use App\Models\Inscripcion;
 use App\Models\User;
+use App\Services\InscripcionService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use RuntimeException;
 
 class TallerApiController extends Controller
 {
+    public function __construct(private InscripcionService $inscripciones)
+    {
+    }
+
     /**
      * Obtener todos los talleres activos
      */
@@ -23,22 +31,7 @@ class TallerApiController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $talleres->map(function ($taller) {
-                return [
-                    'id' => $taller->id,
-                    'nombre' => $taller->nombre,
-                    'descripcion' => $taller->descripcion,
-                    'categoria' => $taller->categoria,
-                    'fecha_inicio' => $taller->fecha_inicio,
-                    'fecha_fin' => $taller->fecha_fin,
-                    'horario' => $taller->horario,
-                    'ubicacion' => $taller->ubicacion,
-                    'cupo_maximo' => $taller->cupo_maximo,
-                    'inscripciones_count' => $taller->inscripciones->count(),
-                    'cupos_disponibles' => $taller->cupo_maximo - $taller->inscripciones->count(),
-                    'activo' => $taller->activo
-                ];
-            }),
+            'data' => TallerResource::collection($talleres),
             'message' => 'Talleres obtenidos exitosamente'
         ]);
     }
@@ -60,29 +53,7 @@ class TallerApiController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => [
-                'id' => $taller->id,
-                'nombre' => $taller->nombre,
-                'descripcion' => $taller->descripcion,
-                'categoria' => $taller->categoria,
-                'fecha_inicio' => $taller->fecha_inicio,
-                'fecha_fin' => $taller->fecha_fin,
-                'horario' => $taller->horario,
-                'ubicacion' => $taller->ubicacion,
-                'cupo_maximo' => $taller->cupo_maximo,
-                'activo' => $taller->activo,
-                'inscripciones' => $taller->inscripciones->map(function ($inscripcion) {
-                    return [
-                        'id' => $inscripcion->id,
-                        'usuario' => $inscripcion->user->name,
-                        'email' => $inscripcion->user->email,
-                        'fecha_inscripcion' => $inscripcion->fecha_inscripcion->format('Y-m-d H:i:s'),
-                        'estado' => $inscripcion->estado
-                    ];
-                }),
-                'total_inscripciones' => $taller->inscripciones->count(),
-                'cupos_disponibles' => $taller->cupo_maximo - $taller->inscripciones->count()
-            ],
+            'data' => new TallerDetailResource($taller),
             'message' => 'Taller obtenido exitosamente'
         ]);
     }
@@ -116,52 +87,31 @@ class TallerApiController extends Controller
     }
 
     /**
-     * Crear una nueva inscripción
+     * Inscribir al usuario autenticado (vía Sanctum) en un taller.
+     *
+     * Antes este endpoint aceptaba un "user_id" arbitrario en el body sin
+     * verificar que coincidiera con el usuario autenticado, permitiendo que
+     * cualquiera inscribiera a cualquier otro usuario. Ahora siempre usa
+     * $request->user() y delega las reglas de cupo/duplicados a InscripcionService.
      */
     public function inscribir(Request $request): JsonResponse
     {
-        $request->validate([
-            'user_id' => 'required|exists:users,id',
-            'taller_id' => 'required|exists:talleres,id'
+        $validated = $request->validate([
+            'taller_id' => 'required|exists:talleres,id',
         ]);
 
-        $taller = Taller::find($request->taller_id);
-        
-        if (!$taller->activo) {
+        $taller = Taller::findOrFail($validated['taller_id']);
+
+        try {
+            $inscripcion = $this->inscripciones->inscribir($request->user(), $taller);
+        } catch (RuntimeException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'El taller no está activo'
+                'message' => $e->getMessage(),
             ], 400);
         }
 
-        // Verificar cupos disponibles
-        $inscripciones_actuales = $taller->inscripciones()->count();
-        if ($inscripciones_actuales >= $taller->cupo_maximo) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No hay cupos disponibles para este taller'
-            ], 400);
-        }
-
-        // Verificar si ya está inscrito
-        $existe_inscripcion = Inscripcion::where('user_id', $request->user_id)
-            ->where('taller_id', $request->taller_id)
-            ->exists();
-
-        if ($existe_inscripcion) {
-            return response()->json([
-                'success' => false,
-                'message' => 'El usuario ya está inscrito en este taller'
-            ], 400);
-        }
-
-        // Crear inscripción
-        $inscripcion = Inscripcion::create([
-            'user_id' => $request->user_id,
-            'taller_id' => $request->taller_id,
-            'fecha_inscripcion' => now(),
-            'estado' => 'inscrito'
-        ]);
+        $inscripcion->load('user', 'taller');
 
         return response()->json([
             'success' => true,
@@ -170,9 +120,9 @@ class TallerApiController extends Controller
                 'usuario' => $inscripcion->user->name,
                 'taller' => $inscripcion->taller->nombre,
                 'fecha_inscripcion' => $inscripcion->fecha_inscripcion->format('Y-m-d H:i:s'),
-                'estado' => $inscripcion->estado
+                'estado' => $inscripcion->estado,
             ],
-            'message' => 'Inscripción realizada exitosamente'
+            'message' => 'Inscripción realizada exitosamente',
         ], 201);
     }
 

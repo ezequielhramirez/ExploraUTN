@@ -62,7 +62,7 @@ class InscripcionSeeder extends Seeder
             
             // Algunas inscripciones pendientes
             ['user_id' => 10, 'taller_id' => 1, 'fecha_inscripcion' => now()->subDays(5), 'estado' => 'pendiente'],
-            ['user_id' => 11, 'taller_id' => 2, 'fecha_inscripcion' => now()->subDays(3), 'estado' => 'pendiente'],
+            ['user_id' => 11, 'taller_id' => 5, 'fecha_inscripcion' => now()->subDays(3), 'estado' => 'pendiente'],
             ['user_id' => 12, 'taller_id' => 3, 'fecha_inscripcion' => now()->subDays(2), 'estado' => 'pendiente'],
             
             // Algunas inscripciones canceladas

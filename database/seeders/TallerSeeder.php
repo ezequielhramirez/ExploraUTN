@@ -10,6 +10,8 @@ class TallerSeeder extends Seeder
 {
     public function run(): void
     {
+        $profesores = User::where('role', 'profesor')->orderBy('id')->pluck('id');
+
         // Crear talleres extracurriculares
         $talleres = [
             [
@@ -21,7 +23,8 @@ class TallerSeeder extends Seeder
                 'horario' => 'Martes y Jueves 14:00-16:00',
                 'ubicacion' => 'Laboratorio de Electrónica - Piso 3',
                 'cupo_maximo' => 20,
-                'activo' => true
+                'activo' => true,
+                'profesor_id' => $profesores->get(0),
             ],
             [
                 'nombre' => 'Taller de Desarrollo Web',
@@ -32,7 +35,8 @@ class TallerSeeder extends Seeder
                 'horario' => 'Lunes y Miércoles 16:00-18:00',
                 'ubicacion' => 'Aula de Informática 205',
                 'cupo_maximo' => 25,
-                'activo' => true
+                'activo' => true,
+                'profesor_id' => $profesores->get(0),
             ],
             [
                 'nombre' => 'Taller de Emprendimiento',
@@ -76,7 +80,8 @@ class TallerSeeder extends Seeder
                 'horario' => 'Miércoles y Viernes 18:00-20:00',
                 'ubicacion' => 'Laboratorio de Cómputo - Piso 4',
                 'cupo_maximo' => 18,
-                'activo' => true
+                'activo' => true,
+                'profesor_id' => $profesores->get(1),
             ],
             [
                 'nombre' => 'Taller de Diseño Gráfico',

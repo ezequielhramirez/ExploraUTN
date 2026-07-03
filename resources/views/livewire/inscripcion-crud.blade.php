@@ -1,328 +1,228 @@
-<div class="p-6 bg-white rounded-lg shadow-lg">
-    <div class="mb-8">
-        <h2 class="text-2xl font-bold text-gray-800 mb-2">
-            @if(Auth::user()->role === 'admin')
-                Gestión de Inscripciones
-            @else
-                Mis Inscripciones
-            @endif
-        </h2>
-        <p class="text-gray-600">
-            @if(Auth::user()->role === 'admin')
-                Administra las inscripciones a talleres de todos los estudiantes.
-            @else
-                Gestiona tus inscripciones a talleres extracurriculares.
-            @endif
-        </p>
-    </div>
-
-    <!-- Filtros y acciones -->
-    <div class="mb-6">
-        <div class="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
-            @if(Auth::user()->role === 'estudiante')
-                <div class="flex gap-2 w-full md:w-auto">
-                    <input wire:model.live="search"
-                           placeholder="Buscar por nombre de taller..."
-                           class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
-                    
-                    <select wire:model.live="filtroEstado"
-                            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
-                        <option value="">Todos los estados</option>
-                        <option value="confirmada">Confirmadas</option>
-                        <option value="cancelada">Canceladas</option>
-                        <option value="pendiente">pendientes</option>
-                    </select>
-                </div>
-                
-                <div class="flex gap-2">
-                    <a href="{{ route('talleres.publicos') }}"
-                       class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium">
-                        <i class="fas fa-plus mr-2"></i>
-                        Inscribirse a Taller
-                    </a>
-                </div>
-            @endif
+<div>
+    {{-- Encabezado de página --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+            <h2 class="page-title">
+                @if(Auth::user()->role === 'admin') Gestión de Inscripciones
+                @else Mis Inscripciones
+                @endif
+            </h2>
+            <p class="page-subtitle">
+                @if(Auth::user()->role === 'admin') Administrá las inscripciones de todos los estudiantes
+                @else Gestioná tus inscripciones a talleres extracurriculares
+                @endif
+            </p>
         </div>
+
+        @if(Auth::user()->role === 'estudiante')
+            <a href="{{ route('talleres.publicos') }}" class="btn-primary shrink-0">
+                <i class="fas fa-plus text-xs" aria-hidden="true"></i> Inscribirse a Taller
+            </a>
+        @endif
+
+        @if(Auth::user()->role === 'admin')
+            <button wire:click="mostrarFormulario" class="btn-primary shrink-0">
+                <i class="fas fa-plus text-xs" aria-hidden="true"></i> Nueva Inscripción
+            </button>
+        @endif
     </div>
 
-    <!-- Mensajes de confirmación y error -->
+    {{-- Mensajes --}}
     @if(session()->has('mensaje'))
-        <div class="mb-6 p-4 rounded-lg bg-green-50 border border-green-200">
-            <div class="flex items-center">
-                <i class="fas fa-check-circle text-green-600 mr-2"></i>
-                <span class="text-green-800">{{ session('mensaje') }}</span>
-            </div>
+        <div class="alert-success">
+            <i class="fas fa-check-circle shrink-0" aria-hidden="true"></i>
+            <span>{{ session('mensaje') }}</span>
         </div>
     @endif
 
     @if(session()->has('error'))
-        <div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
-            <div class="flex items-center">
-                <i class="fas fa-exclamation-circle text-red-600 mr-2"></i>
-                <span class="text-red-800">{{ session('error') }}</span>
-            </div>
+        <div class="alert-error">
+            <i class="fas fa-exclamation-circle shrink-0" aria-hidden="true"></i>
+            <span>{{ session('error') }}</span>
         </div>
     @endif
 
-    <!-- Modal para crear/editar inscripción (solo admin) -->
-    @if(Auth::user()->role === 'admin' && $mostrarFormulario)
-        <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-lg font-semibold text-gray-800">
-                        {{ $inscripcionId ? 'Editar Inscripción' : 'Nueva Inscripción' }}
-                    </h3>
-                    <button type="button" wire:click="cancelar"
-                            class="text-gray-500 hover:text-gray-700">
-                        <i class="fas fa-times"></i>
+    {{-- Modal crear / editar (admin) --}}
+    @if(Auth::user()->role === 'admin')
+        <x-modal :show="$mostrarFormulario"
+                 :title="$inscripcionId ? 'Editar Inscripción' : 'Nueva Inscripción'"
+                 close-action="cancelar"
+                 labelled-by="inscripcion-modal-title">
+            <form wire:submit="guardar" class="space-y-4 p-6">
+                @if(!$inscripcionId)
+                    <x-field label="Estudiante" name="userId" id="user_id" :required="true">
+                        <select wire:model="userId" id="user_id" class="input-field">
+                            <option value="">Seleccionar estudiante</option>
+                            @foreach($estudiantes as $estudiante)
+                                <option value="{{ $estudiante->id }}">{{ $estudiante->name }}</option>
+                            @endforeach
+                        </select>
+                    </x-field>
+
+                    <x-field label="Taller" name="tallerId" id="taller_id" :required="true">
+                        <select wire:model="tallerId" id="taller_id" class="input-field">
+                            <option value="">Seleccionar taller</option>
+                            @foreach($talleres as $taller)
+                                <option value="{{ $taller->id }}">{{ $taller->nombre }}</option>
+                            @endforeach
+                        </select>
+                    </x-field>
+                @endif
+
+                <x-field label="Fecha de Inscripción" name="fechaInscripcion" id="fecha_inscripcion" :required="true">
+                    <input wire:model="fechaInscripcion" type="date" id="fecha_inscripcion" class="input-field">
+                </x-field>
+
+                <x-field label="Estado" name="estado" id="estado" :required="true">
+                    <select wire:model="estado" id="estado" class="input-field">
+                        <option value="confirmada">Confirmada</option>
+                        <option value="cancelada">Cancelada</option>
+                        <option value="pendiente">Pendiente</option>
+                    </select>
+                </x-field>
+
+                <div class="flex justify-end gap-2.5 pt-4 border-t border-gray-100">
+                    <button type="button" wire:click="cancelar" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-primary">
+                        {{ $inscripcionId ? 'Guardar cambios' : 'Crear inscripción' }}
                     </button>
                 </div>
-
-                <form wire:submit="guardar" class="space-y-4">
-                    @if(!$inscripcionId)
-                        <!-- Estudiante -->
-                        <div>
-                            <label for="user_id" class="block text-sm font-medium text-gray-700 mb-2">
-                                Estudiante *
-                            </label>
-                            <select wire:model="userId" id="user_id"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
-                                <option value="">Seleccionar estudiante</option>
-                                @foreach($estudiantes as $estudiante)
-                                    <option value="{{ $estudiante->id }}">{{ $estudiante->name }}</option>
-                                @endforeach
-                            </select>
-                            @error('userId')
-                                <span class="text-red-500 text-sm">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <!-- Taller -->
-                        <div>
-                            <label for="taller_id" class="block text-sm font-medium text-gray-700 mb-2">
-                                Taller *
-                            </label>
-                            <select wire:model="tallerId" id="taller_id"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
-                                <option value="">Seleccionar taller</option>
-                                @foreach($talleres as $taller)
-                                    <option value="{{ $taller->id }}">{{ $taller->nombre }}</option>
-                                @endforeach
-                            </select>
-                            @error('tallerId')
-                                <span class="text-red-500 text-sm">{{ $message }}</span>
-                            @enderror
-                        </div>
-                    @endif
-
-                    <!-- Fecha de inscripción -->
-                    <div>
-                        <label for="fecha_inscripcion" class="block text-sm font-medium text-gray-700 mb-2">
-                            Fecha de Inscripción *
-                        </label>
-                        <input wire:model="fechaInscripcion" type="date" id="fecha_inscripcion"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
-                        @error('fechaInscripcion')
-                            <span class="text-red-500 text-sm">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <!-- Estado -->
-                    <div>
-                        <label for="estado" class="block text-sm font-medium text-gray-700 mb-2">
-                            Estado *
-                        </label>
-                        <select wire:model="estado" id="estado"
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
-                            <option value="confirmada">confirmada</option>
-                            <option value="cancelada">Cancelada</option>
-                            <option value="pendiente">pendiente</option>
-                        </select>
-                        @error('estado')
-                            <span class="text-red-500 text-sm">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <!-- Botones -->
-                    <div class="flex justify-end space-x-3 pt-4">
-                        <button type="button" wire:click="cancelar"
-                                class="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">
-                            Cancelar
-                        </button>
-                        <button type="submit"
-                                class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                            {{ $inscripcionId ? 'Actualizar' : 'Crear' }} Inscripción
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+            </form>
+        </x-modal>
     @endif
 
-    <!-- Botón para crear inscripción (solo admin) -->
-    @if(Auth::user()->role === 'admin')
-        <div class="mb-6">
-            <div class="flex justify-between items-center">
-                <div class="flex gap-2">
+    {{-- Card contenedora --}}
+    <div class="table-wrapper">
+
+        {{-- Barra de filtros --}}
+        <div class="table-toolbar">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1 max-w-xs">
+                    <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs" aria-hidden="true"></i>
                     <input wire:model.live="search"
-                           placeholder="Buscar por estudiante o taller..."
-                           class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
-                    
-                    <select wire:model.live="filtroEstado"
-                            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
-                        <option value="">Todos los estados</option>
-                        <option value="confirmada">Confirmadas</option>
-                        <option value="cancelada">Canceladas</option>
-                        <option value="pendiente">pendientes</option>
-                    </select>
+                           placeholder="{{ Auth::user()->role === 'admin' ? 'Buscar por estudiante o taller...' : 'Buscar por taller...' }}"
+                           class="input-field pl-9 py-2">
                 </div>
-                
-                <button wire:click="mostrarFormulario"
-                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
-                    <i class="fas fa-plus mr-2"></i>
-                    Nueva Inscripción
-                </button>
+                <select wire:model.live="filtroEstado" class="input-field max-w-[180px] py-2">
+                    <option value="">Todos los estados</option>
+                    <option value="confirmada">Confirmadas</option>
+                    <option value="pendiente">Pendientes</option>
+                    <option value="cancelada">Canceladas</option>
+                </select>
             </div>
         </div>
-    @endif
 
-    <!-- Tabla de inscripciones -->
-    <div class="overflow-x-auto">
-        <table class="w-full border-collapse">
-            <thead>
-                <tr class="bg-gray-50">
-                    @if(Auth::user()->role === 'admin')
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">
-                            Estudiante
-                        </th>
-                    @endif
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">
-                        Taller
-                    </th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">
-                        Fecha Inscripción
-                    </th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">
-                        Estado
-                    </th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">
-                        Acciones
-                    </th>
-                </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-                @forelse($inscripciones as $inscripcion)
-                    <tr class="hover:bg-gray-50">
-                        @if(Auth::user()->role === 'admin')
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                        <i class="fas fa-user text-blue-600"></i>
-                                    </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">
-                                            {{ $inscripcion->user->name }}
-                                        </div>
-                                        <div class="text-sm text-gray-500">
-                                            {{ $inscripcion->user->email }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
+        {{-- Tabla --}}
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-100">
+                <thead>
+                    <tr class="table-header-row">
+                        @if(!Auth::user()->esEstudiante())
+                            <th scope="col" class="table-header-cell">Estudiante</th>
                         @endif
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm font-medium text-gray-900">
-                                {{ $inscripcion->taller->nombre }}
-                            </div>
-                            <div class="text-sm text-gray-500">
-                                {{ $inscripcion->taller->categoria }}
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            {{ $inscripcion->fecha_inscripcion->format('d/m/Y') }}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs font-medium rounded-full
-                                @if($inscripcion->estado === 'confirmada') bg-emerald-100 text-emerald-800
-                                @elseif($inscripcion->estado === 'cancelada') bg-rose-100 text-rose-800
-                                @else bg-sky-100 text-sky-800 @endif">
-                                {{ ucfirst($inscripcion->estado) }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
-                            @if(Auth::user()->role === 'estudiante')
-                                <div class="flex space-x-2">
-                                    @if($inscripcion->estado === 'confirmada')
-                                        <div class="flex flex-col space-y-1">
-                                            <button wire:click="darseDeBaja({{ $inscripcion->id }})"
-                                                    wire:confirm="¿Estás seguro de que quieres darte de baja de este taller?"
-                                                    class="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-xs">
-                                                <i class="fas fa-user-times mr-1"></i>
-                                                Darme de baja
-                                            </button>
+                        <th scope="col" class="table-header-cell">Taller</th>
+                        <th scope="col" class="table-header-cell">Fecha</th>
+                        <th scope="col" class="table-header-cell">Estado</th>
+                        <th scope="col" class="table-header-cell text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50">
+                    @forelse($inscripciones as $inscripcion)
+                        <tr class="table-body-row">
+                            @if(!Auth::user()->esEstudiante())
+                                <td class="table-cell">
+                                    <div class="flex items-center gap-3">
+                                        <div class="avatar avatar-sm bg-gradient-to-br from-blue-100 to-blue-50 text-utn-blue font-bold"
+                                             aria-hidden="true">
+                                            {{ substr($inscripcion->user->name, 0, 1) }}
                                         </div>
-                                    @endif
-                                    
-                                    <div class="flex flex-col space-y-1">
+                                        <div>
+                                            <div class="table-cell-primary">{{ $inscripcion->user->name }}</div>
+                                            <div class="table-cell-secondary">{{ $inscripcion->user->email }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                            @endif
+                            <td class="table-cell">
+                                <div class="table-cell-primary">{{ $inscripcion->taller->nombre }}</div>
+                                <span class="badge-info text-[10px] mt-1">{{ $inscripcion->taller->categoria }}</span>
+                            </td>
+                            <td class="table-cell text-gray-600">
+                                {{ $inscripcion->fecha_inscripcion->format('d/m/Y') }}
+                            </td>
+                            <td class="table-cell">
+                                <span class="
+                                    @if($inscripcion->estado === 'confirmada') badge-success
+                                    @elseif($inscripcion->estado === 'cancelada') badge-danger
+                                    @else badge-warning @endif">
+                                    {{ ucfirst($inscripcion->estado) }}
+                                </span>
+                            </td>
+                            <td class="table-cell text-right">
+                                @if(Auth::user()->role === 'estudiante')
+                                    <div class="inline-flex items-center gap-1">
+                                        @if($inscripcion->estado === 'confirmada')
+                                            <button wire:click="darseDeBaja({{ $inscripcion->id }})"
+                                                    wire:confirm="¿Estás seguro de que querés darte de baja de este taller?"
+                                                    class="btn-row-action text-red-500 hover:bg-red-50">
+                                                <i class="fas fa-user-minus text-xs" aria-hidden="true"></i>
+                                                <span class="hidden sm:inline">Darme de baja</span>
+                                            </button>
+                                        @endif
                                         <button wire:click="generarComprobante({{ $inscripcion->id }})"
-                                                class="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition-colors text-xs">
-                                            <i class="fas fa-file-pdf mr-1"></i>
-                                            Comprobante
+                                                class="btn-row-action text-emerald-600 hover:bg-emerald-50">
+                                            <i class="fas fa-file-pdf text-xs" aria-hidden="true"></i>
+                                            <span class="hidden sm:inline">Comprobante</span>
                                         </button>
                                     </div>
-                                </div>
-                            @else
-                                <div class="flex space-x-2">
-                                    <button wire:click="editar({{ $inscripcion->id }})"
-                                            class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-xs">
-                                        <i class="fas fa-edit mr-1"></i>
-                                        Editar
-                                    </button>
-                                    
-                                    <button wire:click="eliminar({{ $inscripcion->id }})"
-                                            onclick="return confirm('¿Estás seguro de que quieres eliminar esta inscripción?')"
-                                            class="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-xs">
-                                        <i class="fas fa-trash mr-1"></i>
-                                        Eliminar
-                                    </button>
-                                </div>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="{{ Auth::user()->role === 'admin' ? '5' : '4' }}" class="px-6 py-8 text-center text-gray-500">
-                            @if(Auth::user()->role === 'admin')
-                                <div class="flex flex-col items-center">
-                                    <i class="fas fa-clipboard-list text-4xl mb-3 text-gray-300"></i>
-                                    <p class="text-lg">No hay inscripciones registradas</p>
-                                    <p class="text-sm">Comienza creando una nueva inscripción</p>
-                                </div>
-                            @else
-                                <div class="flex flex-col items-center">
-                                    <i class="fas fa-calendar-times text-4xl mb-3 text-gray-300"></i>
-                                    <p class="text-lg">No tienes inscripciones</p>
-                                    <p class="text-sm">Explora nuestros talleres y encuentra uno que te interese</p>
-                                    <div class="mt-4">
-                                        <a href="{{ route('talleres.publicos') }}"
-                                           class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                                            <i class="fas fa-search mr-2"></i>
-                                            Explorar Talleres
-                                        </a>
+                                @else
+                                    <div class="inline-flex items-center gap-1">
+                                        <button wire:click="editar({{ $inscripcion->id }})"
+                                                class="btn-row-action text-utn-blue-vivid hover:bg-blue-50">
+                                            <i class="fas fa-pen-to-square text-xs" aria-hidden="true"></i>
+                                            <span class="hidden sm:inline">Editar</span>
+                                        </button>
+                                        <button wire:click="eliminar({{ $inscripcion->id }})"
+                                                wire:confirm="¿Estás seguro de que querés eliminar esta inscripción?"
+                                                class="btn-row-action text-red-500 hover:bg-red-50">
+                                            <i class="fas fa-trash text-xs" aria-hidden="true"></i>
+                                            <span class="hidden sm:inline">Eliminar</span>
+                                        </button>
                                     </div>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="{{ Auth::user()->role === 'admin' ? '5' : '4' }}" class="px-5 py-16">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">
+                                        <i class="fas fa-clipboard-list text-2xl" aria-hidden="true"></i>
+                                    </div>
+                                    @if(Auth::user()->role === 'admin')
+                                        <p class="empty-state-title">No hay inscripciones registradas</p>
+                                        <p class="empty-state-description">Creá la primera inscripción con el botón de arriba</p>
+                                    @else
+                                        <p class="empty-state-title">Aún no tenés inscripciones</p>
+                                        <p class="empty-state-description mb-4">Explorá los talleres disponibles y encontrá uno que te interese</p>
+                                        <a href="{{ route('talleres.publicos') }}" class="btn-primary">
+                                            <i class="fas fa-compass text-xs" aria-hidden="true"></i> Explorar Talleres
+                                        </a>
+                                    @endif
                                 </div>
-                            @endif
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Paginación -->
-    @if($inscripciones->hasPages())
-        <div class="mt-6">
-            {{ $inscripciones->links() }}
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-    @endif
+
+        {{-- Paginación --}}
+        @if($inscripciones->hasPages())
+            <div class="px-5 py-4 border-t border-gray-100">
+                {{ $inscripciones->links() }}
+            </div>
+        @endif
+
+    </div>
 </div>

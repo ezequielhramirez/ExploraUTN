@@ -4,123 +4,230 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Dashboard - ExploraUTN')</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Font Awesome -->
+
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=inter:300,400,500,600,700,800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    
-    <!-- Livewire -->
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="bg-gray-50">
-    <!-- Navigation -->
-    <nav class="bg-white shadow-lg">
-        <div class="container mx-auto px-4">
-            <div class="flex justify-between items-center py-4">
-                <div class="flex items-center space-x-4">
-                    <a href="{{ route('home') }}" class="text-2xl font-bold text-blue-600">
-                        ExploraUTN
+<body class="bg-gray-50 antialiased">
+
+    {{-- Overlay móvil --}}
+    <div id="sidebar-overlay" class="fixed inset-0 bg-gray-950/50 backdrop-blur-sm z-20 lg:hidden hidden transition-opacity"></div>
+
+    <div class="flex h-screen overflow-hidden">
+
+        {{-- ══ Sidebar ═══════════════════════════════════════════════════ --}}
+        <aside id="sidebar"
+               class="fixed lg:static inset-y-0 left-0 z-30 w-[260px]
+                      bg-white border-r border-gray-200/60
+                      flex flex-col
+                      -translate-x-full lg:translate-x-0
+                      transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
+                      shrink-0 shadow-[4px_0_24px_-6px_rgba(0,0,0,0.06)] lg:shadow-none">
+
+            {{-- Logo --}}
+            <div class="h-16 px-5 flex items-center border-b border-gray-100 shrink-0">
+                <a href="{{ route('home') }}"
+                   class="group flex items-center gap-2.5 font-bold text-gray-900 hover:text-utn-blue transition-colors">
+                    <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-utn-blue to-utn-blue-vivid
+                                 text-white text-sm font-bold flex items-center justify-center
+                                 shadow-[0_2px_8px_rgba(30,58,138,0.25)]
+                                 group-hover:scale-105 transition-transform duration-200 shrink-0"
+                          aria-hidden="true">U</span>
+                    <span class="text-[15px] tracking-tight">ExploraUTN</span>
+                </a>
+            </div>
+
+            {{-- Rol del usuario --}}
+            <div class="px-5 pt-5 pb-1 shrink-0">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold
+                    @if (Auth::user()->esAdmin()) bg-violet-50 text-violet-700 ring-1 ring-violet-200/60
+                    @elseif (Auth::user()->esProfesor()) bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60
+                    @else bg-blue-50 text-utn-blue ring-1 ring-blue-200/60 @endif">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0
+                        @if (Auth::user()->esAdmin()) bg-violet-500
+                        @elseif (Auth::user()->esProfesor()) bg-emerald-500
+                        @else bg-utn-blue-vivid @endif"></span>
+                    @if (Auth::user()->esAdmin()) Administrador
+                    @elseif (Auth::user()->esProfesor()) Profesor
+                    @else Estudiante
+                    @endif
+                </span>
+            </div>
+
+            {{-- Navegación --}}
+            <nav class="flex-1 px-3 overflow-y-auto pb-3" aria-label="Navegación del panel">
+
+                <p class="sidebar-section-label">General</p>
+
+                <a href="{{ route('dashboard') }}"
+                   class="{{ request()->routeIs('dashboard') ? 'sidebar-link-active' : 'sidebar-link' }}">
+                    <i class="fas fa-house w-5 shrink-0 text-[13px]" aria-hidden="true"></i>
+                    Dashboard
+                </a>
+
+                <a href="{{ route('talleres.publicos') }}"
+                   class="{{ request()->routeIs('talleres.publicos') ? 'sidebar-link-active' : 'sidebar-link' }}">
+                    <i class="fas fa-compass w-5 shrink-0 text-[13px]" aria-hidden="true"></i>
+                    Explorar Talleres
+                </a>
+
+                @if (Auth::user()->esAdmin() || Auth::user()->esProfesor())
+                    <p class="sidebar-section-label">Gestión</p>
+
+                    <a href="{{ route('talleres.crud') }}"
+                       class="{{ request()->routeIs('talleres.crud') ? 'sidebar-link-active' : 'sidebar-link' }}">
+                        <i class="fas fa-chalkboard w-5 shrink-0 text-[13px]" aria-hidden="true"></i>
+                        {{ Auth::user()->esAdmin() ? 'Gestionar Talleres' : 'Mis Talleres' }}
                     </a>
-                    <div class="hidden md:flex items-center space-x-2 text-gray-500">
-                        <span>|</span>
-                        <span class="font-medium">{{ Auth::user()->role === 'admin' ? 'Panel de Administración' : 'Panel de Estudiante' }}</span>
+
+                    <a href="{{ route('inscripciones.crud') }}"
+                       class="{{ request()->routeIs('inscripciones.crud') ? 'sidebar-link-active' : 'sidebar-link' }}">
+                        <i class="fas fa-users w-5 shrink-0 text-[13px]" aria-hidden="true"></i>
+                        Inscripciones
+                    </a>
+
+                    <a href="{{ route('asistencia.crud') }}"
+                       class="{{ request()->routeIs('asistencia.crud') ? 'sidebar-link-active' : 'sidebar-link' }}">
+                        <i class="fas fa-clipboard-check w-5 shrink-0 text-[13px]" aria-hidden="true"></i>
+                        Control de Asistencia
+                    </a>
+                @endif
+
+                @if (Auth::user()->esEstudiante())
+                    <p class="sidebar-section-label">Mis actividades</p>
+
+                    <a href="{{ route('inscripciones.crud') }}"
+                       class="{{ request()->routeIs('inscripciones.crud') ? 'sidebar-link-active' : 'sidebar-link' }}">
+                        <i class="fas fa-clipboard-list w-5 shrink-0 text-[13px]" aria-hidden="true"></i>
+                        Mis Inscripciones
+                    </a>
+                @endif
+
+                <p class="sidebar-section-label">Cuenta</p>
+
+                <a href="{{ route('settings.profile') }}"
+                   class="{{ request()->routeIs('settings.*') ? 'sidebar-link-active' : 'sidebar-link' }}">
+                    <i class="fas fa-user-circle w-5 shrink-0 text-[13px]" aria-hidden="true"></i>
+                    Mi Perfil
+                </a>
+
+            </nav>
+
+            {{-- Usuario + Logout --}}
+            <div class="p-3 border-t border-gray-100 shrink-0">
+                <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50/80 transition-colors">
+                    <div class="avatar avatar-sm bg-gradient-to-br from-utn-blue to-utn-blue-vivid text-white shadow-sm">
+                        @if (Auth::user()->profilePhotoUrl())
+                            <img src="{{ Auth::user()->profilePhotoUrl() }}" alt="" class="w-full h-full object-cover">
+                        @else
+                            {{ Auth::user()->initials() }}
+                        @endif
                     </div>
-                </div>
-                
-                <div class="flex items-center space-x-4">
-                    <!-- User Menu -->
-                    <div class="relative">
-                        <button id="dashboardProfileDropdown" class="flex items-center space-x-2 text-gray-700 hover:text-blue-600 transition">
-                            <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
-                                <span class="text-white text-sm font-medium">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>
-                            </div>
-                            <span class="hidden md:inline">{{ Auth::user()->name }}</span>
-                            <i class="fas fa-chevron-down transition-transform duration-200" id="dashboardDropdownIcon"></i>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-gray-900 truncate leading-tight">{{ Auth::user()->name }}</p>
+                        <p class="text-[11px] text-gray-400 truncate">{{ Auth::user()->email }}</p>
+                    </div>
+                    <form method="POST" action="{{ route('logout') }}" class="shrink-0">
+                        @csrf
+                        <button type="submit"
+                                title="Cerrar sesión"
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400
+                                       hover:text-red-500 hover:bg-red-50 transition-all duration-150">
+                            <i class="fas fa-arrow-right-from-bracket text-sm" aria-hidden="true"></i>
                         </button>
-                        <div id="dashboardDropdownMenu" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-20 hidden">
-                            <a href="{{ route('dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
-                            </a>
-                            @if(Auth::user()->role === 'admin')
-                                <a href="{{ route('talleres.crud') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                    <i class="fas fa-cog mr-2"></i>Gestionar Talleres
-                                </a>
-                            @endif
-                            <a href="{{ route('inscripciones.crud') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                <i class="fas fa-clipboard-list mr-2"></i>
-                                {{ Auth::user()->role === 'admin' ? 'Todas las Inscripciones' : 'Mis Inscripciones' }}
-                            </a>
-                            <a href="{{ route('talleres.publicos') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                <i class="fas fa-search mr-2"></i>Explorar Talleres
-                            </a>
-                            <div class="border-t border-gray-100"></div>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                    <i class="fas fa-sign-out-alt mr-2"></i>Cerrar Sesión
-                                </button>
-                            </form>
-                        </div>
-                    </div>
+                    </form>
                 </div>
             </div>
+
+        </aside>
+
+        {{-- ══ Área principal ════════════════════════════════════════════ --}}
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+            {{-- Top bar --}}
+            <header class="h-16 bg-white/90 backdrop-blur-xl border-b border-gray-200/50
+                           shadow-[0_1px_3px_rgba(0,0,0,0.03)]
+                           flex items-center gap-3 px-5 shrink-0">
+
+                {{-- Hamburguesa (solo móvil) --}}
+                <button id="sidebar-toggle"
+                        type="button"
+                        aria-label="Abrir menú lateral"
+                        class="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl
+                               text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors">
+                    <i class="fas fa-bars" aria-hidden="true"></i>
+                </button>
+
+                {{-- Breadcrumb --}}
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-sm text-gray-400 hidden sm:inline font-medium">ExploraUTN</span>
+                    <i class="fas fa-chevron-right text-[9px] text-gray-300 hidden sm:inline" aria-hidden="true"></i>
+                    <span class="text-sm font-semibold text-gray-800 truncate">@yield('breadcrumb', 'Dashboard')</span>
+                </div>
+
+                <div class="flex-1"></div>
+
+                <a href="{{ route('home') }}"
+                   class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium
+                          text-gray-500 hover:bg-gray-100 hover:text-utn-blue transition-all duration-150">
+                    <i class="fas fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+                    Ver sitio
+                </a>
+
+            </header>
+
+            {{-- Contenido de la página --}}
+            <main class="flex-1 overflow-y-auto p-5 md:p-7">
+                @yield('content')
+                @isset($slot)
+                    {{ $slot }}
+                @endisset
+            </main>
+
+            {{-- Footer mínimo --}}
+            <footer class="bg-white border-t border-gray-100 py-3 px-6 shrink-0">
+                <p class="text-[11px] text-gray-400 text-center">
+                    &copy; {{ now()->year }} ExploraUTN &mdash; UTN Facultad Regional Formosa
+                </p>
+            </footer>
+
         </div>
-    </nav>
+    </div>
 
-    <!-- Main Content -->
-    <main class="container mx-auto px-4 py-8">
-        @yield('content')
-        @isset($slot)
-            {{ $slot }}
-        @endisset
-    </main>
-
-    <!-- Livewire -->
-    @livewireScripts
-    
-    <!-- Dashboard Dropdown JavaScript -->
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const dashboardProfileDropdown = document.getElementById('dashboardProfileDropdown');
-            const dashboardDropdownMenu = document.getElementById('dashboardDropdownMenu');
-            const dashboardDropdownIcon = document.getElementById('dashboardDropdownIcon');
-            
-            if (dashboardProfileDropdown && dashboardDropdownMenu) {
-                // Toggle dropdown al hacer click en el botón
-                dashboardProfileDropdown.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    
-                    const isHidden = dashboardDropdownMenu.classList.contains('hidden');
-                    
-                    if (isHidden) {
-                        dashboardDropdownMenu.classList.remove('hidden');
-                        dashboardDropdownIcon.classList.add('rotate-180');
-                    } else {
-                        dashboardDropdownMenu.classList.add('hidden');
-                        dashboardDropdownIcon.classList.remove('rotate-180');
-                    }
-                });
-                
-                // Cerrar dropdown al hacer click fuera
-                document.addEventListener('click', function(e) {
-                    if (!dashboardProfileDropdown.contains(e.target) && !dashboardDropdownMenu.contains(e.target)) {
-                        dashboardDropdownMenu.classList.add('hidden');
-                        dashboardDropdownIcon.classList.remove('rotate-180');
-                    }
-                });
-                
-                // Cerrar dropdown al presionar Escape
-                document.addEventListener('keydown', function(e) {
-                    if (e.key === 'Escape') {
-                        dashboardDropdownMenu.classList.add('hidden');
-                        dashboardDropdownIcon.classList.remove('rotate-180');
-                    }
-                });
+        (function () {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const toggle  = document.getElementById('sidebar-toggle');
+
+            function openSidebar() {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
             }
-        });
+
+            function closeSidebar() {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+                document.body.style.overflow = '';
+            }
+
+            toggle?.addEventListener('click', () =>
+                sidebar.classList.contains('-translate-x-full') ? openSidebar() : closeSidebar()
+            );
+
+            overlay?.addEventListener('click', closeSidebar);
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') closeSidebar();
+            });
+        })();
     </script>
+
+    @livewireScripts
 </body>
 </html>

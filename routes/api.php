@@ -30,14 +30,17 @@ Route::prefix('v1')->group(function () {
     
     Route::get('/talleres/categoria/{categoria}', [TallerApiController::class, 'byCategory'])
         ->name('api.talleres.categoria');
-    
-    // Inscripciones
-    Route::post('/inscripciones', [TallerApiController::class, 'inscribir'])
-        ->name('api.inscripciones.store');
-    
+
     // Estadísticas
     Route::get('/estadisticas', [TallerApiController::class, 'estadisticas'])
         ->name('api.estadisticas');
+})->middleware('throttle:60,1');
+
+// Inscripciones: requiere autenticación (Sanctum) para que nadie pueda
+// inscribir a otro usuario suplantando su user_id en el body del request.
+Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:30,1'])->group(function () {
+    Route::post('/inscripciones', [TallerApiController::class, 'inscribir'])
+        ->name('api.inscripciones.store');
 });
 
 // Documentación de la API
@@ -50,7 +53,7 @@ Route::get('/docs', function () {
             'GET /api/v1/talleres' => 'Obtener todos los talleres activos',
             'GET /api/v1/talleres/{id}' => 'Obtener un taller específico',
             'GET /api/v1/talleres/categoria/{categoria}' => 'Obtener talleres por categoría',
-            'POST /api/v1/inscripciones' => 'Crear una inscripción (requiere user_id y taller_id)',
+            'POST /api/v1/inscripciones' => 'Inscribe al usuario autenticado (Bearer token Sanctum) en el taller indicado por taller_id',
             'GET /api/v1/estadisticas' => 'Obtener estadísticas generales del sistema',
         ],
         'categorias_disponibles' => [

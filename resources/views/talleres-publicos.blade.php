@@ -3,129 +3,142 @@
 @section('title', 'Talleres Disponibles - ExploraUTN')
 
 @section('content')
-<div class="container mx-auto px-4 py-8">
-    <div class="text-center mb-12">
-        <h1 class="text-4xl font-bold text-gray-800 mb-4">Talleres Disponibles</h1>
-        <p class="text-xl text-gray-600">
-            Descubre todos nuestros talleres extracurriculares
+{{-- Header --}}
+<div class="bg-white border-b border-gray-100 py-14">
+    <div class="page-container text-center">
+        <span class="inline-flex items-center gap-1.5 badge-success mb-5">
+            <span class="sr-only">Información:</span> Todos los talleres son completamente gratuitos
+        </span>
+        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 mb-3">Talleres Disponibles</h1>
+        <p class="text-lg text-gray-500 max-w-xl mx-auto">
+            Descubrí los talleres extracurriculares de la UTN Facultad Regional Formosa
         </p>
-        <div class="bg-green-100 text-green-800 px-6 py-3 rounded-full text-lg font-semibold mt-4 inline-block">
-            ✨ Todos los talleres son completamente GRATUITOS ✨
-        </div>
     </div>
+</div>
 
+<div class="page-container py-10">
     <!-- Mensajes de éxito y error -->
     @if(session('mensaje'))
-        <div class="mb-8 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative">
-            <span class="block sm:inline">{{ session('mensaje') }}</span>
+        <div class="alert-success">
+            <i class="fas fa-check-circle shrink-0" aria-hidden="true"></i>
+            <span>{{ session('mensaje') }}</span>
         </div>
     @endif
-    
+
     @if(session('error'))
-        <div class="mb-8 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative">
-            <span class="block sm:inline">{{ session('error') }}</span>
+        <div class="alert-error">
+            <i class="fas fa-exclamation-circle shrink-0" aria-hidden="true"></i>
+            <span>{{ session('error') }}</span>
         </div>
     @endif
 
     <!-- Filtros -->
-    <div class="mb-8">
-        <div class="flex flex-wrap gap-4 justify-center">
-            <button class="px-6 py-2 text-white rounded-lg transition hover:opacity-90" style="background: linear-gradient(to right, #1e3a8a, #cc0027);">
+    <nav class="mb-10" aria-label="Filtrar talleres por categoría">
+        <div class="flex flex-wrap gap-2.5 justify-center">
+            <a href="{{ route('talleres.publicos') }}"
+               class="{{ $categoria ? 'pill-filter-inactive' : 'pill-filter-active' }}">
                 Todos
-            </button>
-            <button class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
-                Tecnología
-            </button>
-            <button class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
-                Arte y Diseño
-            </button>
-            <button class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
-                Música
-            </button>
-            <button class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
-                Deportes
-            </button>
+            </a>
+            @foreach ($categorias as $cat)
+                <a href="{{ route('talleres.publicos', ['categoria' => $cat]) }}"
+                   class="{{ $categoria === $cat ? 'pill-filter-active' : 'pill-filter-inactive' }}">
+                    {{ $cat }}
+                </a>
+            @endforeach
         </div>
-    </div>
+    </nav>
 
     <!-- Lista de Talleres -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         @forelse($talleres as $taller)
-            <div class="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition">
-                <div class="p-6">
+            @php
+                $confirmadas = $taller->inscripciones->where('estado', 'confirmada')->count();
+                $cupoPercent = $taller->cupo_maximo > 0 ? min(100, round(($confirmadas / $taller->cupo_maximo) * 100)) : 0;
+                $cupoColor = $cupoPercent >= 90 ? 'bg-red-500' : ($cupoPercent >= 60 ? 'bg-amber-500' : 'bg-emerald-500');
+            @endphp
+            <article class="card card-hover overflow-hidden flex flex-col animate-fade-in-up" data-animate>
+                <div class="p-6 flex flex-col flex-1">
                     <div class="flex items-center justify-between mb-4">
-                        <span class="bg-blue-100 text-blue-800 text-sm px-3 py-1 rounded-full">
-                            {{ $taller->categoria }}
-                        </span>
-                        <span class="text-green-600 font-semibold">
-                            GRATUITO
-                        </span>
+                        <span class="badge-info">{{ $taller->categoria }}</span>
+                        <span class="badge-success">Gratuito</span>
                     </div>
-                    
-                    <h3 class="text-xl font-semibold mb-2">{{ $taller->nombre }}</h3>
-                    <p class="text-gray-600 mb-4">{{ Str::limit($taller->descripcion, 100) }}</p>
-                    
-                    <div class="space-y-2 mb-4">
-                        <div class="flex items-center text-sm text-gray-500">
-                            <i class="fas fa-calendar mr-2"></i>
-                            {{ \Carbon\Carbon::parse($taller->fecha_inicio)->format('d/m/Y') }} -
-                            {{ \Carbon\Carbon::parse($taller->fecha_fin)->format('d/m/Y') }}
+
+                    <h2 class="text-lg font-bold text-gray-900 mb-2">{{ $taller->nombre }}</h2>
+                    <details class="mb-4 text-sm text-gray-500 leading-relaxed">
+                        <summary class="cursor-pointer list-none">
+                            {{ Str::limit($taller->descripcion, 100) }}
+                            @if (strlen($taller->descripcion) > 100)
+                                <span class="text-utn-blue-vivid font-medium hover:underline">Ver más</span>
+                            @endif
+                        </summary>
+                        @if (strlen($taller->descripcion) > 100)
+                            <p class="mt-2">{{ $taller->descripcion }}</p>
+                        @endif
+                    </details>
+
+                    <div class="space-y-2 mb-5 text-sm text-gray-500">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-calendar w-4 text-gray-400 text-xs" aria-hidden="true"></i>
+                            {{ $taller->fecha_inicio->format('d/m/Y') }} -
+                            {{ $taller->fecha_fin->format('d/m/Y') }}
                         </div>
-                        <div class="flex items-center text-sm text-gray-500">
-                            <i class="fas fa-clock mr-2"></i>
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-clock w-4 text-gray-400 text-xs" aria-hidden="true"></i>
                             {{ $taller->horario }}
                         </div>
-                        <div class="flex items-center text-sm text-gray-500">
-                            <i class="fas fa-map-marker-alt mr-2"></i>
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-map-marker-alt w-4 text-gray-400 text-xs" aria-hidden="true"></i>
                             {{ $taller->ubicacion }}
                         </div>
-                        <div class="flex items-center text-sm text-gray-500">
-                            <i class="fas fa-users mr-2"></i>
-                            {{ $taller->inscripciones->where('estado', 'confirmada')->count() }} / {{ $taller->cupo_maximo }} inscripciones
+                    </div>
+
+                    {{-- Barra de cupo --}}
+                    <div class="mb-5">
+                        <div class="flex items-center justify-between text-xs mb-1.5">
+                            <span class="text-gray-500 font-medium">
+                                <i class="fas fa-users mr-1 text-gray-400" aria-hidden="true"></i>
+                                {{ $confirmadas }} / {{ $taller->cupo_maximo }} inscripciones
+                            </span>
+                            <span class="font-semibold {{ $cupoPercent >= 90 ? 'text-red-600' : ($cupoPercent >= 60 ? 'text-amber-600' : 'text-emerald-600') }}">
+                                {{ $cupoPercent }}%
+                            </span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-bar-fill {{ $cupoColor }}" style="width: {{ $cupoPercent }}%"></div>
                         </div>
                     </div>
-                    
-                    <div class="flex justify-between items-center">
+
+                    <div class="mt-auto pt-4 border-t border-gray-100">
                         @auth
                             @if($taller->inscripciones->where('user_id', auth()->id())->where('estado', 'confirmada')->count() > 0)
-                                <span class="bg-green-100 text-green-800 px-4 py-2 rounded-lg text-sm font-semibold">
-                                    ✓ Inscrito
+                                <span class="badge-success">
+                                    <i class="fas fa-check" aria-hidden="true"></i> Inscrito
                                 </span>
-                            @elseif($taller->inscripciones->where('estado', 'confirmada')->count() >= $taller->cupo_maximo)
-                                <span class="bg-red-100 text-red-800 px-4 py-2 rounded-lg text-sm font-semibold">
-                                    Sin cupo
-                                </span>
+                            @elseif($confirmadas >= $taller->cupo_maximo)
+                                <span class="badge-danger">Sin cupo</span>
                             @else
-                                <form method="POST" action="{{ route('inscribirme', $taller->id) }}" class="inline">
+                                <form method="POST" action="{{ route('inscribirme', $taller->id) }}">
                                     @csrf
-                                    <button type="submit" class="text-white px-4 py-2 rounded-lg transition hover:opacity-90" style="background: linear-gradient(to right, #1e3a8a, #cc0027);">
+                                    <button type="submit" class="btn-primary w-full">
                                         Inscribirme
                                     </button>
                                 </form>
                             @endif
                         @else
-                            <a href="{{ route('login') }}" class="text-white px-4 py-2 rounded-lg transition hover:opacity-90 inline-block" style="background: linear-gradient(to right, #1e3a8a, #cc0027);">
-                                Iniciar Sesión
+                            <a href="{{ route('login') }}" class="btn-primary w-full">
+                                Iniciar Sesión para Inscribirme
                             </a>
                         @endauth
-                        
-                        <button class="text-blue-600 hover:text-blue-800 transition">
-                            Ver más
-                        </button>
                     </div>
                 </div>
-            </div>
+            </article>
         @empty
-            <div class="col-span-full text-center py-12">
-                <div class="text-gray-400 text-6xl mb-4">
-                    <i class="fas fa-search"></i>
+            <div class="col-span-full empty-state py-20">
+                <div class="empty-state-icon">
+                    <i class="fas fa-search text-2xl" aria-hidden="true"></i>
                 </div>
-                <h3 class="text-xl font-semibold text-gray-600 mb-2">
-                    No hay talleres disponibles
-                </h3>
-                <p class="text-gray-500">
-                    Pronto tendremos más talleres disponibles
-                </p>
+                <h2 class="empty-state-title text-base">No hay talleres disponibles</h2>
+                <p class="empty-state-description">Pronto tendremos más talleres. ¡Volvé a consultar!</p>
             </div>
         @endforelse
     </div>

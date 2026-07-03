@@ -8,11 +8,13 @@ use Illuminate\Validation\Rules;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new #[Layout('layouts.auth')] class extends Component {
+new #[Layout('components.layouts.auth')] class extends Component {
     public string $name = '';
     public string $email = '';
     public string $password = '';
     public string $password_confirmation = '';
+    public bool $showPassword = false;
+    public bool $showConfirmPassword = false;
 
     /**
      * Handle an incoming registration request.
@@ -33,99 +35,79 @@ new #[Layout('layouts.auth')] class extends Component {
 
         $this->redirectIntended(route('dashboard', absolute: false), navigate: true);
     }
+
+    public function togglePassword()
+    {
+        $this->showPassword = !$this->showPassword;
+    }
+
+    public function toggleConfirmPassword()
+    {
+        $this->showConfirmPassword = !$this->showConfirmPassword;
+    }
 }; ?>
 
-<div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full space-y-8">
+<div class="flex flex-col w-full">
+    <x-auth-header :title="__('Creá tu cuenta estudiantil')" :description="__('Completá tus datos para empezar a inscribirte en talleres')" />
+
+    <!-- Session Status -->
+    <x-auth-session-status class="mb-4" :status="session('status')" />
+
+    <form wire:submit="register" class="flex flex-col gap-5">
+        <!-- Name -->
         <div>
-            <div class="mx-auto h-12 w-12 text-blue-600">
-                <svg class="w-full h-full" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 2L2 7v10c0 5.55 3.84 10 9 11 5.16-1 9-5.45 9-11V7l-10-5z"/>
-                </svg>
-            </div>
-            <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                ExploraUTN
-            </h2>
-            <p class="mt-2 text-center text-sm text-gray-600">
-                Crea tu cuenta de estudiante
-            </p>
+            <label for="name" class="field-label">{{ __('Nombre completo') }}</label>
+            <input wire:model="name" id="name" type="text" required autofocus autocomplete="name" placeholder="Tu nombre completo" class="input-field">
+            @error('name') <div class="field-error">{{ $message }}</div> @enderror
         </div>
 
-        <!-- Session Status -->
-        @if (session('status'))
-            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative">
-                {{ session('status') }}
-            </div>
-        @endif
+        <!-- Email Address -->
+        <div>
+            <label for="email" class="field-label">{{ __('Correo electrónico') }}</label>
+            <input wire:model="email" id="email" type="email" required autocomplete="email" placeholder="correo@estudiante.utn.edu.ar" class="input-field">
+            @error('email') <div class="field-error">{{ $message }}</div> @enderror
+        </div>
 
-        <form class="mt-8 space-y-6" wire:submit="register">
-            <div class="space-y-4">
-                <!-- Name -->
-                <div>
-                    <label for="name" class="block text-sm font-medium text-gray-700">
-                        Nombre completo
-                    </label>
-                    <input wire:model="name" id="name" name="name" type="text" autocomplete="name" required 
-                           class="mt-1 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                           placeholder="Tu nombre completo">
-                    @error('name') 
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <!-- Email Address -->
-                <div>
-                    <label for="email" class="block text-sm font-medium text-gray-700">
-                        Correo electrónico
-                    </label>
-                    <input wire:model="email" id="email" name="email" type="email" autocomplete="email" required 
-                           class="mt-1 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                           placeholder="correo@estudiante.utn.edu.ar">
-                    @error('email') 
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <!-- Password -->
-                <div>
-                    <label for="password" class="block text-sm font-medium text-gray-700">
-                        Contraseña
-                    </label>
-                    <input wire:model="password" id="password" name="password" type="password" autocomplete="new-password" required 
-                           class="mt-1 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                           placeholder="Mínimo 8 caracteres">
-                    @error('password') 
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <!-- Confirm Password -->
-                <div>
-                    <label for="password_confirmation" class="block text-sm font-medium text-gray-700">
-                        Confirmar contraseña
-                    </label>
-                    <input wire:model="password_confirmation" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required 
-                           class="mt-1 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                           placeholder="Repite tu contraseña">
-                    @error('password_confirmation') 
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-
-            <div>
-                <button type="submit" 
-                        class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                    Crear Cuenta
+        <!-- Password -->
+        <div>
+            <label for="password" class="field-label">{{ __('Contraseña') }}</label>
+            <div class="relative">
+                <input wire:model="password" id="password" type="{{ $showPassword ? 'text' : 'password' }}" required autocomplete="new-password" placeholder="Mínimo 8 caracteres" class="input-field pr-10">
+                <button type="button" wire:click="togglePassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none" aria-label="Toggle password visibility">
+                    <i class="fas {{ $showPassword ? 'fa-eye-slash' : 'fa-eye' }} text-sm" aria-hidden="true"></i>
                 </button>
             </div>
+            @error('password') <div class="field-error">{{ $message }}</div> @enderror
+        </div>
 
-            <div class="text-center">
-                <span class="text-sm text-gray-600">¿Ya tienes una cuenta?</span>
-                <a href="{{ route('login') }}" class="font-medium text-blue-600 hover:text-blue-500 ml-1">
-                    Inicia sesión aquí
-                </a>
+        <!-- Confirm Password -->
+        <div>
+            <label for="password_confirmation" class="field-label">{{ __('Confirmar contraseña') }}</label>
+            <div class="relative">
+                <input wire:model="password_confirmation" id="password_confirmation" type="{{ $showConfirmPassword ? 'text' : 'password' }}" required autocomplete="new-password" placeholder="Repetí tu contraseña" class="input-field pr-10">
+                <button type="button" wire:click="toggleConfirmPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none" aria-label="Toggle confirm password visibility">
+                    <i class="fas {{ $showConfirmPassword ? 'fa-eye-slash' : 'fa-eye' }} text-sm" aria-hidden="true"></i>
+                </button>
             </div>
-        </form>
+            @error('password_confirmation') <div class="field-error">{{ $message }}</div> @enderror
+        </div>
+
+        <!-- Submit Button -->
+        <div class="mt-2">
+            <button type="submit" class="btn-primary w-full relative">
+                <span wire:loading.remove wire:target="register">{{ __('Crear Cuenta') }}</span>
+                <span wire:loading wire:target="register" class="flex items-center justify-center gap-2">
+                    <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    {{ __('Creando...') }}
+                </span>
+            </button>
+        </div>
+    </form>
+
+    <div class="mt-8 pt-6 border-t border-gray-100 text-center text-sm font-medium text-gray-500">
+        {{ __('¿Ya tenés una cuenta?') }}
+        <a href="{{ route('login') }}" wire:navigate class="font-bold text-utn-blue hover:text-utn-blue-vivid transition-colors ml-1">
+            {{ __('Iniciá sesión acá') }}
+        </a>
     </div>
 </div>

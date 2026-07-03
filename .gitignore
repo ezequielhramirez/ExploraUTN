@@ -21,3 +21,15 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Notas internas de desarrollo (no forman parte del proyecto público)
+DEBUG_*.md
+MODAL_*.md
+POPUP_*.md
+SOLUCION_*.md
+CRUD_*.md
+COMO_*.md
+VERIFICACION_*.md
+API_IMPLEMENTACION_*.md
+ESTADO_FINAL_*.md
+DOCUMENTACION_PROYECTO_*.md

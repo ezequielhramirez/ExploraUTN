@@ -6,12 +6,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -48,6 +50,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'fecha_nacimiento' => 'date',
             'password' => 'hashed',
         ];
     }
@@ -60,6 +63,16 @@ class User extends Authenticatable
     protected $attributes = [
         'role' => 'estudiante',
     ];
+
+    /**
+     * URL pública de la foto de perfil, o null si el usuario no tiene una cargada.
+     */
+    public function profilePhotoUrl(): ?string
+    {
+        return $this->profile_photo_path
+            ? Storage::disk('public')->url($this->profile_photo_path)
+            : null;
+    }
 
     /**
      * Get the user's initials
@@ -95,6 +108,22 @@ class User extends Authenticatable
     public function esEstudiante()
     {
         return $this->role === 'estudiante';
+    }
+
+    /**
+     * Verificar si el usuario es profesor
+     */
+    public function esProfesor()
+    {
+        return $this->role === 'profesor';
+    }
+
+    /**
+     * Talleres que este usuario dicta como profesor
+     */
+    public function talleresQueDicta()
+    {
+        return $this->hasMany(Taller::class, 'profesor_id');
     }
 
     // Relación muchos a muchos con talleres a través de inscripciones
