@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
 
     ->withMiddleware(function (Middleware $middleware) {
+        // Railway (y cualquier PaaS) termina SSL en su proxy. Sin esto Laravel
+        // genera URLs con http:// y los formularios/assets fallan en producción.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
         ]);
