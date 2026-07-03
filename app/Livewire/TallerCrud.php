@@ -30,6 +30,11 @@ class TallerCrud extends Component
     // Filtros
     public $search = '';
 
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
     // Modal
     public $showModal = false;
     public $editMode = false;

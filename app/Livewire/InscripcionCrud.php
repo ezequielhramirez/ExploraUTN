@@ -32,6 +32,16 @@ class InscripcionCrud extends Component
     public $search = '';
     public $filtroEstado = '';
 
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFiltroEstado(): void
+    {
+        $this->resetPage();
+    }
+
     public function mount()
     {
         $this->authorize('viewAny', Inscripcion::class);
